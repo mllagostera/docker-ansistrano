@@ -9,8 +9,15 @@ LABEL description="Ansistrano deploy and rollback, based on Wolfi (Chainguard)"
 # version and fail the build if either is missing.
 ARG PYTHON_VERSION=3.13
 
-RUN apk upgrade --no-cache && \
+# Role versions are pinned in requirements.yml. The download is retried to ride
+# out short network failures.
+RUN --mount=type=bind,source=requirements.yml,target=/mnt/requirements.yml \
+	apk upgrade --no-cache && \
 	apk add --no-cache "py${PYTHON_VERSION}-ansible-core" "python3-as-${PYTHON_VERSION}" openssh-client sshpass && \
 	python3 --version && ansible-playbook --version && \
-	ansible-galaxy install ansistrano.deploy ansistrano.rollback && \
+	for attempt in 1 2 3 4; do \
+		ansible-galaxy role install -r /mnt/requirements.yml && break; \
+		[ "$attempt" -lt 4 ] || exit 1; \
+		sleep $((attempt * 10)); \
+	done && \
 	rm -rf /tmp/* /root/.ansible/tmp

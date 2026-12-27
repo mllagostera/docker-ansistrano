@@ -58,15 +58,3 @@ jobs:
           docker push ${{ env.IMAGE }}:latest
           docker push ${{ env.IMAGE }}:${{ github.sha }}
           docker push ${{ env.IMAGE }}:${{ steps.date.outputs.date }}
-
-      - name: Build and push legacy
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.legacy
-          push: true
-          pull: true
-          no-cache: true
-          tags: |
-            ${{ env.IMAGE }}:legacy
-            ${{ env.IMAGE }}:legacy-${{ github.sha }}
